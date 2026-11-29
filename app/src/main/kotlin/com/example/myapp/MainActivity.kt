@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import com.example.myapp.ui.main.MakesProbeViewModel
 import com.example.myapp.ui.theme.MyAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -15,6 +17,10 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+
+    if (BuildConfig.DEBUG) {
+      ViewModelProvider(this)[MakesProbeViewModel::class.java]
+    }
 
     enableEdgeToEdge()
     setContent {
