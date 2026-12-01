@@ -2,6 +2,7 @@ package com.example.myapp.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.myapp.data.local.FavoriteDao
 import com.example.myapp.data.local.GarageDatabase
 import com.example.myapp.data.local.MakeDao
 import com.example.myapp.data.local.ModelDao
@@ -32,5 +33,8 @@ internal abstract class DatabaseModule {
 
     @Provides
     fun provideModelDao(database: GarageDatabase): ModelDao = database.modelDao()
+
+    @Provides
+    fun provideFavoriteDao(database: GarageDatabase): FavoriteDao = database.favoriteDao()
   }
 }

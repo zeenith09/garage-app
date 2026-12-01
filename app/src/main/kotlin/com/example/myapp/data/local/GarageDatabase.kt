@@ -68,6 +68,32 @@ interface FavoriteDao {
   @Query("SELECT * FROM favorites ORDER BY type, itemId")
   fun observeFavorites(): Flow<List<FavoriteEntity>>
 
+  @Query(
+    """
+    SELECT make.* FROM favorites AS favorite
+    JOIN makes AS make ON make.id = favorite.itemId
+    WHERE favorite.type = :type
+    ORDER BY make.name COLLATE NOCASE, make.id
+    """
+  )
+  fun observeFavoriteMakes(type: FavoriteType): Flow<List<MakeEntity>>
+
+  // A model can have several cache rows, so pick one consistently for each favorite.
+  @Query(
+    """
+    SELECT model.* FROM favorites AS favorite
+    JOIN models AS model ON model.rowid = (
+      SELECT cached.rowid FROM models AS cached
+      WHERE cached.id = favorite.itemId
+      ORDER BY cached.filterYear, cached.makeId
+      LIMIT 1
+    )
+    WHERE favorite.type = :type
+    ORDER BY model.name COLLATE NOCASE, model.id
+    """
+  )
+  fun observeFavoriteModels(type: FavoriteType): Flow<List<ModelEntity>>
+
   @Upsert
   suspend fun upsertFavorite(favorite: FavoriteEntity)
 

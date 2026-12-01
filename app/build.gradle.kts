@@ -6,6 +6,13 @@ plugins {
   alias(libs.plugins.ksp)
 }
 
+// The local Firebase config belongs to whoever builds the app.
+val firebaseConfigured = file("google-services.json").isFile
+if (firebaseConfigured) {
+  apply(plugin = libs.plugins.google.services.get().pluginId)
+  apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+}
+
 android {
   namespace = "com.example.myapp"
   compileSdk = 36
@@ -15,6 +22,7 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    buildConfigField("boolean", "FIREBASE_CONFIGURED", firebaseConfigured.toString())
   }
 
   buildTypes {
@@ -58,6 +66,10 @@ dependencies {
   // Arch Components
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.crashlytics)
+  implementation(libs.firebase.analytics)
 
   implementation(libs.hilt.android)
   ksp(libs.hilt.compiler)

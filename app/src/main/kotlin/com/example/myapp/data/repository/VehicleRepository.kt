@@ -1,6 +1,10 @@
 package com.example.myapp.data.repository
 
+import com.example.myapp.BuildConfig
 import com.example.myapp.data.local.ALL_MODEL_YEARS
+import com.example.myapp.data.local.FavoriteDao
+import com.example.myapp.data.local.FavoriteEntity
+import com.example.myapp.data.local.FavoriteType
 import com.example.myapp.data.local.MakeDao
 import com.example.myapp.data.local.MakeEntity
 import com.example.myapp.data.local.ModelDao
@@ -9,6 +13,7 @@ import com.example.myapp.data.local.toDomain
 import com.example.myapp.data.remote.VpicApi
 import com.example.myapp.domain.Make
 import com.example.myapp.domain.VehicleModel
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -18,15 +23,22 @@ interface VehicleRepository {
   fun observeMakes(): Flow<List<Make>>
   fun searchMakes(query: String): Flow<List<Make>>
   suspend fun refreshMakes(): Result<Unit>
+  fun observeFavoriteMakes(): Flow<List<Make>>
+  fun observeFavoriteMakeIds(): Flow<Set<Int>>
+  suspend fun setMakeFavorite(makeId: Int, isFavorite: Boolean): Result<Unit>
 
   fun observeModels(makeId: Int, year: Int? = null): Flow<List<VehicleModel>>
   suspend fun refreshModels(make: Make, year: Int? = null): Result<Unit>
+  fun observeFavoriteModels(): Flow<List<VehicleModel>>
+  fun observeFavoriteModelIds(): Flow<Set<Int>>
+  suspend fun setModelFavorite(modelId: Int, isFavorite: Boolean): Result<Unit>
 }
 
 internal class RoomVehicleRepository @Inject constructor(
   private val api: VpicApi,
   private val makeDao: MakeDao,
   private val modelDao: ModelDao,
+  private val favoriteDao: FavoriteDao,
 ) : VehicleRepository {
   override fun observeMakes(): Flow<List<Make>> =
     makeDao.observeMakes().map { rows -> rows.map(MakeEntity::toDomain) }
@@ -34,16 +46,46 @@ internal class RoomVehicleRepository @Inject constructor(
   override fun searchMakes(query: String): Flow<List<Make>> =
     makeDao.searchMakes(query).map { rows -> rows.map(MakeEntity::toDomain) }
 
-  override suspend fun refreshMakes(): Result<Unit> = refresh {
+  override suspend fun refreshMakes(): Result<Unit> = writeResult {
     val response = api.getAllMakes()
     makeDao.upsertMakes(response.results.map { MakeEntity(id = it.makeId, name = it.makeName) })
   }
+
+  override fun observeFavoriteMakes(): Flow<List<Make>> =
+    favoriteDao.observeFavoriteMakes(FavoriteType.MAKE).map { rows -> rows.map(MakeEntity::toDomain) }
+
+  override fun observeFavoriteMakeIds(): Flow<Set<Int>> = observeFavoriteIds(FavoriteType.MAKE)
+
+  override suspend fun setMakeFavorite(makeId: Int, isFavorite: Boolean): Result<Unit> =
+    setFavorite(FavoriteType.MAKE, makeId, isFavorite)
+
+  override fun observeFavoriteModels(): Flow<List<VehicleModel>> =
+    favoriteDao.observeFavoriteModels(FavoriteType.MODEL).map { rows -> rows.map(ModelEntity::toDomain) }
+
+  override fun observeFavoriteModelIds(): Flow<Set<Int>> = observeFavoriteIds(FavoriteType.MODEL)
+
+  override suspend fun setModelFavorite(modelId: Int, isFavorite: Boolean): Result<Unit> =
+    setFavorite(FavoriteType.MODEL, modelId, isFavorite)
+
+  private fun observeFavoriteIds(type: FavoriteType): Flow<Set<Int>> =
+    favoriteDao.observeFavorites().map { favorites ->
+      favorites.filter { it.type == type }.map { it.itemId }.toSet()
+    }
+
+  private suspend fun setFavorite(type: FavoriteType, id: Int, isFavorite: Boolean): Result<Unit> =
+    writeResult {
+      if (isFavorite) {
+        favoriteDao.upsertFavorite(FavoriteEntity(type, id))
+      } else {
+        favoriteDao.removeFavorite(type, id)
+      }
+    }
 
   override fun observeModels(makeId: Int, year: Int?): Flow<List<VehicleModel>> =
     modelDao.observeModels(makeId, year ?: ALL_MODEL_YEARS)
       .map { rows -> rows.map(ModelEntity::toDomain) }
 
-  override suspend fun refreshModels(make: Make, year: Int?): Result<Unit> = refresh {
+  override suspend fun refreshModels(make: Make, year: Int?): Result<Unit> = writeResult {
     val response = if (year == null) {
       api.getModelsForMake(make.name)
     } else {
@@ -61,12 +103,15 @@ internal class RoomVehicleRepository @Inject constructor(
     modelDao.upsertModels(rows)
   }
 
-  private suspend fun refresh(write: suspend () -> Unit): Result<Unit> = try {
+  private suspend fun writeResult(write: suspend () -> Unit): Result<Unit> = try {
     write()
     Result.success(Unit)
   } catch (cancelled: CancellationException) {
     throw cancelled
   } catch (failure: Exception) {
+    if (BuildConfig.FIREBASE_CONFIGURED) {
+      FirebaseCrashlytics.getInstance().log("Vehicle repository operation failed")
+    }
     Result.failure(failure)
   }
 }
