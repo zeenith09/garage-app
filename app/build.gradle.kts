@@ -72,6 +72,7 @@ dependencies {
   implementation(libs.firebase.analytics)
 
   implementation(libs.hilt.android)
+  implementation(libs.androidx.hilt.navigation.compose)
   ksp(libs.hilt.compiler)
 
   implementation(libs.retrofit.core)

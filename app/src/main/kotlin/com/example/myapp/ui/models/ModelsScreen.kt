@@ -26,23 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.CreationExtras
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapp.R
 import com.example.myapp.domain.Make
-import dagger.hilt.android.lifecycle.withCreationCallback
 
 @Composable
 fun ModelsScreen(make: Make) {
-  val owner = LocalViewModelStoreOwner.current
-  val extras = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
-    ?: CreationExtras.Empty
-  val viewModel: ModelsViewModel = viewModel(
-    extras = extras.withCreationCallback<ModelsViewModel.Factory> { it.create(make) },
-  )
+  val viewModel: ModelsViewModel = hiltViewModel<ModelsViewModel, ModelsViewModel.Factory> {
+    it.create(make)
+  }
   val state by viewModel.uiState.collectAsStateWithLifecycle()
 
   ModelsContent(

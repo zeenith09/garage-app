@@ -26,13 +26,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.myapp.R
 import com.example.myapp.domain.Make
+
 
 @Composable
 fun MakesScreen(
   onMakeClick: (Make) -> Unit,
-  viewModel: MakesViewModel = viewModel(),
+  viewModel: MakesViewModel = hiltViewModel(),
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   MakesContent(state, viewModel::updateQuery, viewModel::refresh, onMakeClick, viewModel::setFavorite)

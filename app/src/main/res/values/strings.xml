@@ -16,7 +16,7 @@
     <string name="no_models">No models found for this year.</string>
     <string name="favorite_model">Favorite %1$s</string>
     <string name="models">Models</string>
-    <string name="no_favorites">No favorites yet.</string>
+    <string name="no_favorites">No favorites so far. Favorite something for it to show up here.</string>
     <string name="remove_favorite">Remove %1$s from favorites</string>
     <string name="favorite_remove_error">Couldn’t remove favorite. Tap the star to try again.</string>
     <string name="test_crash">Trigger test crash</string>

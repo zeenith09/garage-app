@@ -19,13 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapp.BuildConfig
 import com.example.myapp.R
 
 @Composable
-fun FavoritesScreen(viewModel: FavoritesViewModel = viewModel()) {
+fun FavoritesScreen(viewModel: FavoritesViewModel = hiltViewModel()) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   FavoritesContent(state, viewModel::removeMake, viewModel::removeModel)
 }
