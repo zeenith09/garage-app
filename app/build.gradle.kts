@@ -14,10 +14,10 @@ if (firebaseConfigured) {
 }
 
 android {
-  namespace = "com.example.myapp"
+  namespace = "io.github.zeenith09.garage"
   compileSdk = 36
   defaultConfig {
-    applicationId = "com.example.myapp"
+    applicationId = "io.github.zeenith09.garage"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
