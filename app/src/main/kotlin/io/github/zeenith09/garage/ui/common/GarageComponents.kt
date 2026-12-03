@@ -119,8 +119,7 @@ fun GarageBottomNav(
         Modifier
             .fillMaxWidth()
             .height(78.dp)
-            .background(colors.card)
-            .navigationBarsPadding(),
+            .background(colors.surface2)
     ) {
         GarageTabItem(
             label = stringResource(R.string.makes),

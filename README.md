@@ -32,7 +32,7 @@ Screenshots are planned. See [Roadmap](#roadmap).
 
 ## Purpose
 
-Garage was built to practice a production-style Android architecture end to end:
+Garage was built to practice a clean Android architecture end to end:
 
 - Clean MVVM with a single source of truth in Room
 - Dependency injection with Hilt
@@ -122,18 +122,18 @@ The app builds and runs without Firebase. See the next section to enable Firebas
 2. Let Gradle sync finish.
 3. Pick an emulator or a connected device (Android 7.0 / API 24 or newer), then click **Run**.
 
-### Download the debug APK
+### Download the test APK
 
-Download the latest test build from the [Releases page](https://github.com/zeenith09/garage-motorist/releases/latest/download/app-debug.apk). Open the file on an Android phone and allow installs from your browser or file manager when Android asks.
+Download the latest test build (a debug APK) from the [Releases page](https://github.com/zeenith09/garage-motorist/releases/latest/download/Garage-v1.0-debug.apk). Open the file on an Android phone and allow installs from your browser or file manager when Android asks. USB debugging is not needed.
 
 ### Install the debug APK from source
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk` after `./gradlew assembleDebug`.
+The debug APK is written to `app/build/outputs/apk/debug/Garage-v1.0-debug.apk` after `./gradlew assembleDebug`.
 
-- **With a USB-connected device:** enable USB debugging, then run `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+- **With a USB-connected device:** enable USB debugging, then run `adb install -r app/build/outputs/apk/debug/Garage-v1.0-debug.apk`.
 - **Without adb:** copy the APK to the phone, open it, and allow installs from that source when Android asks.
 
-The debug build is not signed for the Play Store and is meant for testing only.
+The debug build is signed with a debug key, so it is not suitable for the Play Store. It is meant for testing.
 
 ## Firebase setup
 
@@ -142,7 +142,7 @@ Firebase is optional. Without the config file, Garage builds and runs with Fireb
 1. In the Firebase Console, create or open a project and enable Google Analytics.
 2. Register an Android app with the application ID `io.github.zeenith09.garage`.
 3. Download your `google-services.json` to `app/google-services.json`. Keep this file local and do not commit it.
-4. Sync Gradle and run the debug build. In a debug build, open Favorites and tap **Trigger test crash** (this button is hidden in release builds), then relaunch the app online and check the Crashlytics dashboard.
+4. Sync Gradle and run the debug build. In a debug build with Firebase configured, open Favorites and tap **Trigger test crash** (the button is hidden otherwise), then relaunch the app online and check the Crashlytics dashboard.
 
 Adding the config file enables the Google services and Crashlytics Gradle plugins and the app's telemetry. Firebase dependencies are managed by the Firebase BoM.
 

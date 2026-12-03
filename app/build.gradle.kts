@@ -53,6 +53,24 @@ kotlin {
   jvmToolchain(17)
 }
 
+// AGP 9 no longer lets us set the output file name directly, so rename the debug APK after it is built.
+val debugApkDir = layout.buildDirectory.dir("outputs/apk/debug")
+val appVersionName = android.defaultConfig.versionName
+val renameDebugApk = tasks.register("renameDebugApk") {
+  val apkDir = debugApkDir
+  val versionLabel = appVersionName
+  doLast {
+    val apk = apkDir.get().file("app-debug.apk").asFile
+    if (apk.exists()) {
+      // Copy, not rename: renaming Gradle's own output breaks later incremental builds.
+      apk.copyTo(apk.resolveSibling("Garage-v$versionLabel-debug.apk"), overwrite = true)
+    }
+  }
+}
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+  finalizedBy(renameDebugApk)
+}
+
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)
   implementation(composeBom)

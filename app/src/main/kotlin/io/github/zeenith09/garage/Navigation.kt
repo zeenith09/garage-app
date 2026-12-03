@@ -174,6 +174,15 @@ fun MainNavigation(
                         (fadeOut(tween(TRANSITION_MS)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 12 })
                 }
             },
+            // Without this, the system back gesture uses the library's zoom animation instead.
+            predictivePopTransitionSpec = { _ ->
+                if (reduceMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    (fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { -it / 12 }) togetherWith
+                        (fadeOut(tween(TRANSITION_MS)) + slideOutHorizontally(tween(TRANSITION_MS)) { it / 12 })
+                }
+            },
             onBack = {
                 if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             },

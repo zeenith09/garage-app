@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
 
     enableEdgeToEdge()
     setContent {
-      var palette by rememberSaveable { mutableStateOf(GaragePalette.MONO) }
+      var palette by rememberSaveable { mutableStateOf(GaragePalette.NAVY) }
       var darkTheme by rememberSaveable { mutableStateOf(false) }
       MyAppTheme(palette = palette, darkTheme = darkTheme) {
         Surface(
