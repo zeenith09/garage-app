@@ -26,9 +26,17 @@ data class MakesUiState(
   val isLoading: Boolean = true,
   val error: MakesError? = null,
   val favoriteMakeIds: Set<Int> = emptySet(),
+  val selectedLetter: Char? = null,
 )
 
 enum class MakesError { REFRESH, FAVORITE }
+
+// "#" catches names that don't start with A-Z, such as digits or symbols.
+private fun Make.inRailSection(section: Char): Boolean {
+  val first = name.firstOrNull()?.uppercaseChar()
+  val isAZ = first != null && first in 'A'..'Z'
+  return if (section == '#') !isAZ else first == section
+}
 
 private enum class RefreshStatus { LOADING, IDLE, FAILED }
 
@@ -40,6 +48,7 @@ class MakesViewModel @Inject constructor(
   private val query = MutableStateFlow("")
   private val refreshStatus = MutableStateFlow(RefreshStatus.LOADING)
   private val favoriteFailed = MutableStateFlow(false)
+  private val letter = MutableStateFlow<Char?>(null)
   private var refreshJob: Job? = null
 
   private val makes = query
@@ -50,11 +59,17 @@ class MakesViewModel @Inject constructor(
       if (search.isBlank()) repository.observeMakes() else repository.searchMakes(search.trim())
     }
 
+  // Filters the already-searched list by the first letter of each make name.
+  private val lettered = combine(makes, letter) { items, selected ->
+    if (selected == null) items else items.filter { it.inRailSection(selected) }
+  }
+
   val uiState: StateFlow<MakesUiState> = combine(
-    makes, query, refreshStatus, favoriteFailed, repository.observeFavoriteMakeIds(),
+    lettered, query, refreshStatus, favoriteFailed, repository.observeFavoriteMakeIds(),
   ) { items, currentQuery, status, failedFavorite, favoriteIds ->
     MakesUiState(
       items = items,
+      selectedLetter = letter.value,
       query = currentQuery,
       isLoading = status == RefreshStatus.LOADING,
       error = when {
@@ -72,6 +87,10 @@ class MakesViewModel @Inject constructor(
 
   fun updateQuery(value: String) {
     query.value = value
+  }
+
+  fun selectLetter(value: Char?) {
+    letter.value = value
   }
 
   fun refresh() {

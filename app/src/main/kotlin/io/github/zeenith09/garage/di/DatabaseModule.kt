@@ -3,6 +3,7 @@ package io.github.zeenith09.garage.di
 import android.content.Context
 import androidx.room.Room
 import io.github.zeenith09.garage.data.local.FavoriteDao
+import io.github.zeenith09.garage.data.local.MIGRATION_1_2
 import io.github.zeenith09.garage.data.local.GarageDatabase
 import io.github.zeenith09.garage.data.local.MakeDao
 import io.github.zeenith09.garage.data.local.ModelDao
@@ -26,7 +27,9 @@ internal abstract class DatabaseModule {
     @Provides
     @Singleton
     fun provideGarageDatabase(@ApplicationContext context: Context): GarageDatabase =
-      Room.databaseBuilder(context, GarageDatabase::class.java, "garage.db").build()
+      Room.databaseBuilder(context, GarageDatabase::class.java, "garage.db")
+        .addMigrations(MIGRATION_1_2)
+        .build()
 
     @Provides
     fun provideMakeDao(database: GarageDatabase): MakeDao = database.makeDao()

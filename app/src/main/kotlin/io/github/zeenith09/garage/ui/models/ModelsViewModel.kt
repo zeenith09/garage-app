@@ -3,6 +3,7 @@ package io.github.zeenith09.garage.ui.models
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.zeenith09.garage.data.repository.VehicleRepository
+import io.github.zeenith09.garage.domain.FavoriteModelKey
 import io.github.zeenith09.garage.domain.Make
 import io.github.zeenith09.garage.domain.VehicleModel
 import dagger.assisted.Assisted
@@ -30,7 +31,7 @@ data class ModelsUiState(
   val isLoading: Boolean = true,
   val refreshFailed: Boolean = false,
   val favoriteFailed: Boolean = false,
-  val favoriteModelIds: Set<Int> = emptySet(),
+  val favoriteModelKeys: Set<FavoriteModelKey> = emptySet(),
 )
 
 private data class ModelsRequest(
@@ -64,15 +65,15 @@ class ModelsViewModel @AssistedInject constructor(
   }
 
   val uiState: StateFlow<ModelsUiState> = combine(
-    request, models, repository.observeFavoriteModelIds(), favoriteFailed,
-  ) { currentRequest, (cachedYear, items), favoriteIds, failedFavorite ->
+    request, models, repository.observeFavoriteModelKeys(), favoriteFailed,
+  ) { currentRequest, (cachedYear, items), favoriteKeys, failedFavorite ->
     ModelsUiState(
       year = currentRequest.year,
       items = if (currentRequest.year == cachedYear) items else emptyList(),
       isLoading = currentRequest.isLoading,
       refreshFailed = currentRequest.failed,
       favoriteFailed = failedFavorite,
-      favoriteModelIds = favoriteIds,
+      favoriteModelKeys = favoriteKeys,
     )
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ModelsUiState(currentYear))
 
@@ -88,9 +89,9 @@ class ModelsViewModel @AssistedInject constructor(
     if (refreshJob?.isActive != true) fetch(request.value.year)
   }
 
-  fun setFavorite(modelId: Int, isFavorite: Boolean) {
+  fun setFavorite(model: VehicleModel, isFavorite: Boolean) {
     viewModelScope.launch {
-      favoriteFailed.value = repository.setModelFavorite(modelId, isFavorite).isFailure
+      favoriteFailed.value = repository.setModelFavorite(model.id, model.year, isFavorite).isFailure
     }
   }
 

@@ -41,9 +41,9 @@ class FavoritesViewModel @Inject constructor(
     }
   }
 
-  fun removeModel(id: Int) {
+  fun removeModel(id: Int, year: Int?) {
     viewModelScope.launch {
-      removalFailed.value = repository.setModelFavorite(id, isFavorite = false).isFailure
+      removalFailed.value = repository.setModelFavorite(id, year, isFavorite = false).isFailure
     }
   }
 }

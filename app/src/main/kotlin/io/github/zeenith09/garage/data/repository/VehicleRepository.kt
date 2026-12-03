@@ -11,6 +11,7 @@ import io.github.zeenith09.garage.data.local.ModelDao
 import io.github.zeenith09.garage.data.local.ModelEntity
 import io.github.zeenith09.garage.data.local.toDomain
 import io.github.zeenith09.garage.data.remote.VpicApi
+import io.github.zeenith09.garage.domain.FavoriteModelKey
 import io.github.zeenith09.garage.domain.Make
 import io.github.zeenith09.garage.domain.VehicleModel
 import com.google.firebase.crashlytics.FirebaseCrashlytics
@@ -30,8 +31,8 @@ interface VehicleRepository {
   fun observeModels(makeId: Int, year: Int? = null): Flow<List<VehicleModel>>
   suspend fun refreshModels(make: Make, year: Int? = null): Result<Unit>
   fun observeFavoriteModels(): Flow<List<VehicleModel>>
-  fun observeFavoriteModelIds(): Flow<Set<Int>>
-  suspend fun setModelFavorite(modelId: Int, isFavorite: Boolean): Result<Unit>
+  fun observeFavoriteModelKeys(): Flow<Set<FavoriteModelKey>>
+  suspend fun setModelFavorite(modelId: Int, year: Int?, isFavorite: Boolean): Result<Unit>
 }
 
 internal class RoomVehicleRepository @Inject constructor(
@@ -57,27 +58,31 @@ internal class RoomVehicleRepository @Inject constructor(
   override fun observeFavoriteMakeIds(): Flow<Set<Int>> = observeFavoriteIds(FavoriteType.MAKE)
 
   override suspend fun setMakeFavorite(makeId: Int, isFavorite: Boolean): Result<Unit> =
-    setFavorite(FavoriteType.MAKE, makeId, isFavorite)
+    setFavorite(FavoriteType.MAKE, makeId, ALL_MODEL_YEARS, isFavorite)
 
   override fun observeFavoriteModels(): Flow<List<VehicleModel>> =
     favoriteDao.observeFavoriteModels(FavoriteType.MODEL).map { rows -> rows.map(ModelEntity::toDomain) }
 
-  override fun observeFavoriteModelIds(): Flow<Set<Int>> = observeFavoriteIds(FavoriteType.MODEL)
+  override fun observeFavoriteModelKeys(): Flow<Set<FavoriteModelKey>> =
+    favoriteDao.observeFavorites().map { favorites ->
+      favorites.filter { it.type == FavoriteType.MODEL }
+        .mapTo(mutableSetOf()) { FavoriteModelKey(it.itemId, it.year.takeIf { y -> y != ALL_MODEL_YEARS }) }
+    }
 
-  override suspend fun setModelFavorite(modelId: Int, isFavorite: Boolean): Result<Unit> =
-    setFavorite(FavoriteType.MODEL, modelId, isFavorite)
+  override suspend fun setModelFavorite(modelId: Int, year: Int?, isFavorite: Boolean): Result<Unit> =
+    setFavorite(FavoriteType.MODEL, modelId, year ?: ALL_MODEL_YEARS, isFavorite)
 
   private fun observeFavoriteIds(type: FavoriteType): Flow<Set<Int>> =
     favoriteDao.observeFavorites().map { favorites ->
       favorites.filter { it.type == type }.map { it.itemId }.toSet()
     }
 
-  private suspend fun setFavorite(type: FavoriteType, id: Int, isFavorite: Boolean): Result<Unit> =
+  private suspend fun setFavorite(type: FavoriteType, id: Int, year: Int, isFavorite: Boolean): Result<Unit> =
     writeResult {
       if (isFavorite) {
-        favoriteDao.upsertFavorite(FavoriteEntity(type, id))
+        favoriteDao.upsertFavorite(FavoriteEntity(type, id, year))
       } else {
-        favoriteDao.removeFavorite(type, id)
+        favoriteDao.removeFavorite(type, id, year)
       }
     }
 

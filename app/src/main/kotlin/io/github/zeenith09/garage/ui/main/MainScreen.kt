@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import io.github.zeenith09.garage.R
 import io.github.zeenith09.garage.data.DefaultDataRepository
+import io.github.zeenith09.garage.ui.theme.GaragePalette
 import io.github.zeenith09.garage.ui.theme.MyAppTheme
 
 @Composable
@@ -100,6 +101,6 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun MainScreenPreview() {
-  MyAppTheme { MainScreen(listOf("Android")) }
+  MyAppTheme(GaragePalette.MONO, darkTheme = false) { MainScreen(listOf("Android")) }
 }
 

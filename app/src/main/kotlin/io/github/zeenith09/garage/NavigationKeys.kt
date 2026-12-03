@@ -13,4 +13,7 @@ sealed class GarageRoute : NavKey {
 
   @Serializable
   data object Favorites : GarageRoute()
+
+  @Serializable
+  data object About : GarageRoute()
 }

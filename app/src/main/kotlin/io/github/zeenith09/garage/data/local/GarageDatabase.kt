@@ -7,6 +7,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.zeenith09.garage.domain.Make
 import io.github.zeenith09.garage.domain.VehicleModel
 import kotlinx.coroutines.flow.Flow
@@ -27,8 +29,13 @@ data class ModelEntity(
 
 enum class FavoriteType { MAKE, MODEL }
 
-@Entity(tableName = "favorites", primaryKeys = ["type", "itemId"])
-data class FavoriteEntity(val type: FavoriteType, val itemId: Int)
+// Makes have no year, so they use ALL_MODEL_YEARS. A model is saved once per year it was viewed under.
+@Entity(tableName = "favorites", primaryKeys = ["type", "itemId", "year"])
+data class FavoriteEntity(
+  val type: FavoriteType,
+  val itemId: Int,
+  val year: Int = ALL_MODEL_YEARS,
+)
 
 @Dao
 interface MakeDao {
@@ -78,18 +85,18 @@ interface FavoriteDao {
   )
   fun observeFavoriteMakes(type: FavoriteType): Flow<List<MakeEntity>>
 
-  // A model can have several cache rows, so pick one consistently for each favorite.
+  // A model can have several cache rows, so pick one consistently for each favorite year.
   @Query(
     """
     SELECT model.* FROM favorites AS favorite
     JOIN models AS model ON model.rowid = (
       SELECT cached.rowid FROM models AS cached
-      WHERE cached.id = favorite.itemId
-      ORDER BY cached.filterYear, cached.makeId
+      WHERE cached.id = favorite.itemId AND cached.filterYear = favorite.year
+      ORDER BY cached.makeId
       LIMIT 1
     )
     WHERE favorite.type = :type
-    ORDER BY model.name COLLATE NOCASE, model.id
+    ORDER BY model.name COLLATE NOCASE, model.id, model.filterYear
     """
   )
   fun observeFavoriteModels(type: FavoriteType): Flow<List<ModelEntity>>
@@ -97,13 +104,13 @@ interface FavoriteDao {
   @Upsert
   suspend fun upsertFavorite(favorite: FavoriteEntity)
 
-  @Query("DELETE FROM favorites WHERE type = :type AND itemId = :itemId")
-  suspend fun removeFavorite(type: FavoriteType, itemId: Int)
+  @Query("DELETE FROM favorites WHERE type = :type AND itemId = :itemId AND year = :year")
+  suspend fun removeFavorite(type: FavoriteType, itemId: Int, year: Int)
 }
 
 @Database(
   entities = [MakeEntity::class, ModelEntity::class, FavoriteEntity::class],
-  version = 1,
+  version = 2,
   exportSchema = false,
 )
 abstract class GarageDatabase : RoomDatabase() {
@@ -112,6 +119,44 @@ abstract class GarageDatabase : RoomDatabase() {
   abstract fun favoriteDao(): FavoriteDao
 }
 
+// Favorites gained a year column. Existing model favorites take the year of the cache row
+// they already displayed, and make favorites take ALL_MODEL_YEARS.
+val MIGRATION_1_2 = object : Migration(1, 2) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("ALTER TABLE favorites RENAME TO favorites_v1")
+    db.execSQL(
+      """
+      CREATE TABLE favorites (
+        type TEXT NOT NULL,
+        itemId INTEGER NOT NULL,
+        year INTEGER NOT NULL,
+        PRIMARY KEY(type, itemId, year)
+      )
+      """.trimIndent()
+    )
+    db.execSQL(
+      """
+      INSERT INTO favorites (type, itemId, year)
+      SELECT favorite.type, favorite.itemId,
+        CASE WHEN favorite.type = 'MODEL' THEN COALESCE((
+          SELECT cached.filterYear FROM models AS cached
+          WHERE cached.id = favorite.itemId
+          ORDER BY cached.filterYear, cached.makeId
+          LIMIT 1
+        ), $ALL_MODEL_YEARS) ELSE $ALL_MODEL_YEARS END
+      FROM favorites_v1 AS favorite
+      """.trimIndent()
+    )
+    db.execSQL("DROP TABLE favorites_v1")
+  }
+}
+
 fun MakeEntity.toDomain(): Make = Make(id = id, name = name)
 
-fun ModelEntity.toDomain(): VehicleModel = VehicleModel(id = id, makeId = makeId, name = name)
+// Unfiltered rows (ALL_MODEL_YEARS) have no year to show, so they map to null.
+fun ModelEntity.toDomain(): VehicleModel = VehicleModel(
+  id = id,
+  makeId = makeId,
+  name = name,
+  year = filterYear.takeIf { it != ALL_MODEL_YEARS },
+)
